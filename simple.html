@@ -1,0 +1,225 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple Fireworks</title>
+<style>
+  /* Make the page black and let the canvas fill the whole window. */
+  body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+  }
+  p {
+    position: fixed;
+    top: 10px;
+    width: 100%;
+    text-align: center;
+    color: gray;
+    font-family: sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<p>Click the screen! :)</p>
+<canvas id="sky"></canvas>
+
+<script>
+// ------------------------------------------------------------
+// SETUP
+// ------------------------------------------------------------
+
+// The canvas is the area we draw on. "ctx" is the tool we draw with.
+const canvas = document.getElementById("sky");
+const ctx = canvas.getContext("2d");
+
+// Make the canvas the same size as the browser window.
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Gravity pulls things down a little bit every frame.
+const GRAVITY = 0.05;
+
+// Too many sparks makes the page slow, so we set a limit.
+const MAX_SPARKS = 2000;
+
+// These lists hold everything that is currently flying around.
+let rockets = [];
+let sparks = [];
+
+
+// ------------------------------------------------------------
+// HELPER
+// ------------------------------------------------------------
+
+// Returns a random number between min and max.
+function random(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+
+// ------------------------------------------------------------
+// ROCKETS
+// A rocket starts at the bottom of the screen and flies up.
+// When it reaches its target height, it explodes into sparks.
+// ------------------------------------------------------------
+
+function launchRocket(targetX, targetY) {
+  const rocket = {
+    x: targetX,               // where it is left-to-right
+    y: canvas.height,         // start at the bottom of the screen
+    targetY: targetY,         // how high it should go before exploding
+    speed: 10,                // how many pixels it moves up each frame
+    hue: random(0, 360)       // its color (0 = red, 120 = green, 240 = blue)
+  };
+  rockets.push(rocket);
+}
+
+function updateRockets() {
+  for (const rocket of rockets) {
+    // Move the rocket up. (On a canvas, smaller y means higher up.)
+    rocket.y = rocket.y - rocket.speed;
+
+    // Draw the rocket as a small line.
+    ctx.strokeStyle = "hsl(" + rocket.hue + ", 100%, 75%)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rocket.x, rocket.y + 10);
+    ctx.lineTo(rocket.x, rocket.y);
+    ctx.stroke();
+
+    // Has it reached its target? Then explode!
+    if (rocket.y <= rocket.targetY) {
+      explode(rocket);
+      rocket.done = true;
+    }
+  }
+
+  // Keep only the rockets that have not exploded yet.
+  rockets = rockets.filter(rocket => !rocket.done);
+}
+
+
+// ------------------------------------------------------------
+// SPARKS
+// When a rocket explodes, it creates lots of sparks that fly out
+// in every direction, slow down, fall, and fade away.
+// ------------------------------------------------------------
+
+function explode(rocket) {
+  for (let i = 0; i < 100; i++) {
+    // Stop adding sparks if we already have too many.
+    if (sparks.length >= MAX_SPARKS) {
+      break;
+    }
+
+    // Pick a random direction (an angle) and a random speed.
+    const angle = random(0, Math.PI * 2);
+    const speed = random(1, 5);
+
+    const spark = {
+      x: rocket.x,
+      y: rocket.y,
+      // Turn the angle and speed into horizontal and vertical movement.
+      speedX: Math.cos(angle) * speed,
+      speedY: Math.sin(angle) * speed,
+      hue: rocket.hue,
+      life: 1                 // 1 = fully visible, 0 = gone
+    };
+    sparks.push(spark);
+  }
+}
+
+function updateSparks() {
+  for (const spark of sparks) {
+    // Remember where the spark was, so we can draw a line from there.
+    const oldX = spark.x;
+    const oldY = spark.y;
+
+    // Slow down a little (like air resistance), then add gravity.
+    spark.speedX = spark.speedX * 0.97;
+    spark.speedY = spark.speedY * 0.97 + GRAVITY;
+
+    // Move the spark.
+    spark.x = spark.x + spark.speedX;
+    spark.y = spark.y + spark.speedY;
+
+    // Fade out slowly.
+    spark.life = spark.life - 0.015;
+
+    // Draw a short line from the old spot to the new spot.
+    ctx.globalAlpha = Math.max(spark.life, 0);   // see-through as it fades
+    ctx.strokeStyle = "hsl(" + spark.hue + ", 100%, 40%)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(oldX, oldY);
+    ctx.lineTo(spark.x, spark.y);
+    ctx.stroke();
+  }
+
+  // Put transparency back to normal for everything else we draw.
+  ctx.globalAlpha = 1;
+
+  // Keep only the sparks that are still visible.
+  sparks = sparks.filter(spark => spark.life > 0);
+}
+
+
+// ------------------------------------------------------------
+// THE ANIMATION LOOP
+// This function runs about 60 times per second. Each time, it
+// draws one "frame" of the animation, like a page in a flip book.
+// ------------------------------------------------------------
+
+function drawFrame() {
+  // Instead of wiping the screen completely, we cover it with a
+  // see-through black layer. Old drawings fade slowly, which
+  // leaves nice glowing trails behind everything that moves.
+  ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  updateRockets();
+  updateSparks();
+
+  // Ask the browser to call drawFrame again for the next frame.
+  requestAnimationFrame(drawFrame);
+}
+
+// Start the animation!
+drawFrame();
+
+
+// ------------------------------------------------------------
+// USER INPUT AND AUTOMATIC SHOW
+// ------------------------------------------------------------
+
+// When you click, launch a rocket toward the spot you clicked.
+canvas.addEventListener("click", function (event) {
+  launchRocket(event.clientX, event.clientY);
+});
+
+// Every 800 milliseconds, launch a rocket at a random spot.
+setInterval(function () {
+  // Don't launch while the tab is hidden, or rockets would pile up.
+  if (document.hidden) {
+    return;
+  }
+  const x = random(100, canvas.width - 100);
+  const y = random(50, canvas.height / 2);
+  launchRocket(x, y);
+}, 800);
+
+// If the window changes size, resize the canvas to match.
+window.addEventListener("resize", function () {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>

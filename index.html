@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Sky Fireworks</title>
+<style>
+  :root { --bg: #05060d; --fg: #e8ecff; --muted: #8a90b0; --panel: rgba(20, 22, 40, 0.6); --accent: #ffcf6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 120%, #141a3a 0%, var(--bg) 60%) fixed, var(--bg); color: var(--fg); overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  header { position: fixed; top: 20px; left: 0; right: 0; text-align: center; pointer-events: none; }
+  h1 { margin: 0; font-weight: 300; letter-spacing: 0.3em; font-size: clamp(18px, 4vw, 32px); text-transform: uppercase; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px;
+    padding: 8px; background: var(--panel); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; font-size: 14px; color: var(--fg); background: transparent; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: background .2s, border-color .2s; }
+  button:hover { background: rgba(255,255,255,0.08); }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  #finale { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<header>
+  <h1>Fireworks</h1>
+  <p>Click or tap anywhere to launch</p>
+</header>
+<div class="bar">
+  <button id="auto" aria-pressed="true">Auto show: on</button>
+  <button id="finale">Finale</button>
+  <button id="clear">Clear</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[(Math.random() * arr.length) | 0];
+  const GRAVITY = 0.045;
+  const STYLES = ['peony', 'ring', 'willow', 'glitter'];
+
+  const rockets = [];
+  const particles = [];
+
+  // Performance limits: past these, bursts shrink instead of piling up.
+  // The particle budget adapts to the device: it drops when frames run slow
+  // and creeps back up when there is headroom.
+  const BUDGET_MIN = 1000, BUDGET_MAX = 5000;
+  let particleBudget = 3000;
+  const MAX_ROCKETS = 60;
+
+  // Fixed palette so particles can be batched into a few draw calls.
+  // 24 hue slots + 1 gold (willow). Alpha is quantized into LEVELS steps.
+  const HUES = 24, GOLD = HUES, LEVELS = 5;
+  const palette = [];
+  for (let i = 0; i < HUES; i++) palette.push(`hsl(${i * 360 / HUES}, 100%, 62%)`);
+  palette.push('hsl(40, 90%, 60%)');
+  const hueSlot = h => Math.round(h / (360 / HUES)) % HUES;
+
+  // Rocket: rises from the bottom toward a target, then bursts.
+  function launch(tx, ty) {
+    if (rockets.length >= MAX_ROCKETS) return;
+    const x = tx ?? rand(W * 0.15, W * 0.85);
+    const y = ty ?? rand(H * 0.12, H * 0.45);
+    const sx = x + rand(-60, 60);
+    const sy = H + 10;
+    const dist = Math.hypot(x - sx, y - sy);
+    const speed = rand(9, 12);
+    rockets.push({
+      x: sx, y: sy, tx: x, ty: y,
+      vx: (x - sx) / dist * speed, vy: (y - sy) / dist * speed,
+      hue: rand(0, 360), style: pick(STYLES), trail: []
+    });
+  }
+
+  function burst(r) {
+    const { x, y, hue, style } = r;
+    const hue2 = (hue + rand(30, 180)) % 360;
+    let count = style === 'ring' ? 80 : style === 'willow' ? 110 : 140;
+    count = Math.min(count, Math.max(24, particleBudget - particles.length));
+    const c1 = hueSlot(hue), c2 = hueSlot(hue2);
+    for (let i = 0; i < count; i++) {
+      let angle, speed;
+      if (style === 'ring') {
+        angle = (i / count) * Math.PI * 2;
+        speed = 4.2 + rand(-0.15, 0.15);
+      } else {
+        angle = rand(0, Math.PI * 2);
+        // sqrt gives an even spherical fill instead of clustering in the center
+        speed = Math.sqrt(Math.random()) * (style === 'willow' ? 3.6 : 5.5);
+      }
+      const willow = style === 'willow';
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        c: willow ? GOLD : (Math.random() < 0.5 ? c1 : c2),
+        life: 1,
+        decay: willow ? rand(0.004, 0.007) : rand(0.010, 0.018),
+        friction: willow ? 0.975 : 0.965,
+        glitter: style === 'glitter',
+        px: x, py: y
+      });
+    }
+    // brief flash
+    flash = Math.min(flash + 0.25, 0.4);
+    flashHue = hue;
+  }
+
+  let flash = 0, flashHue = 0;
+  let lastTs = 0, avgDt = 16.7, frameCount = 0;
+
+  function adaptBudget(ts) {
+    const dt = ts - lastTs;
+    lastTs = ts;
+    if (dt <= 0 || dt > 100) return; // ignore tab switches / first frame
+    avgDt = avgDt * 0.9 + dt * 0.1;
+    if (++frameCount % 30) return;
+    if (avgDt > 22) particleBudget = Math.max(BUDGET_MIN, particleBudget * 0.8 | 0);
+    else if (avgDt < 18) particleBudget = Math.min(BUDGET_MAX, particleBudget + 150);
+  }
+
+  function frame(ts) {
+    adaptBudget(ts);
+    // Partially erase toward transparent: leaves motion trails that fade,
+    // and lets the page background show through cleanly (no color drift).
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+
+    if (flash > 0) {
+      ctx.fillStyle = `hsla(${flashHue}, 80%, 60%, ${flash * 0.12})`;
+      ctx.fillRect(0, 0, W, H);
+      flash *= 0.85;
+      if (flash < 0.01) flash = 0;
+    }
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.trail.push([r.x, r.y]);
+      if (r.trail.length > 6) r.trail.shift();
+      r.x += r.vx; r.y += r.vy;
+      r.vy += GRAVITY * 0.3;
+
+      ctx.strokeStyle = `hsla(${r.hue}, 100%, 75%, 0.9)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r.trail[0][0], r.trail[0][1]);
+      ctx.lineTo(r.x, r.y);
+      ctx.stroke();
+
+      // reached target height, or started falling
+      if (r.y <= r.ty || r.vy >= 0) {
+        burst(r);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // Update all particles, adding each one's segment to a shared path for
+    // its (color, brightness) bucket. Then stroke each bucket once.
+    const buckets = new Array(palette.length * LEVELS);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.px = p.x; p.py = p.y;
+      p.vx *= p.friction; p.vy *= p.friction;
+      p.vy += GRAVITY;
+      p.x += p.vx; p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        // O(1) removal: move the last particle into this slot
+        particles[i] = particles[particles.length - 1];
+        particles.pop();
+        continue;
+      }
+      if (p.glitter && Math.random() < 0.5) continue; // twinkle
+
+      const level = Math.min(LEVELS - 1, (p.life * LEVELS) | 0);
+      const k = p.c * LEVELS + level;
+      const path = buckets[k] || (buckets[k] = new Path2D());
+      path.moveTo(p.px, p.py);
+      path.lineTo(p.x, p.y);
+    }
+
+    ctx.lineCap = 'butt'; // round caps cost ~2.5x more to rasterize
+    for (let k = 0; k < buckets.length; k++) {
+      const path = buckets[k];
+      if (!path) continue;
+      const c = (k / LEVELS) | 0;
+      ctx.globalAlpha = ((k % LEVELS) + 1) / LEVELS;
+      ctx.strokeStyle = palette[c];
+      ctx.lineWidth = c === GOLD ? 1.6 : 2;
+      ctx.stroke(path);
+    }
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Auto show
+  let auto = true;
+  let nextAuto = 0;
+  setInterval(() => {
+    if (!auto || document.hidden) return;
+    const now = performance.now();
+    if (now >= nextAuto) {
+      const n = Math.random() < 0.25 ? 3 : 1;
+      for (let i = 0; i < n; i++) setTimeout(() => launch(), i * 180);
+      nextAuto = now + rand(500, 1400);
+    }
+  }, 100);
+
+  // Controls
+  canvas.addEventListener('pointerdown', e => launch(e.clientX, e.clientY));
+
+  const autoBtn = document.getElementById('auto');
+  autoBtn.addEventListener('click', () => {
+    auto = !auto;
+    autoBtn.setAttribute('aria-pressed', auto);
+    autoBtn.textContent = `Auto show: ${auto ? 'on' : 'off'}`;
+  });
+
+  document.getElementById('finale').addEventListener('click', () => {
+    for (let i = 0; i < 30; i++) setTimeout(() => launch(), i * 90 + rand(0, 60));
+  });
+
+  document.getElementById('clear').addEventListener('click', () => {
+    rockets.length = 0; particles.length = 0;
+    ctx.clearRect(0, 0, W, H);
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); launch(); }
+  });
+})();
+</script>
+</body>
+</html>

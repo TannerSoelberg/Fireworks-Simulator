@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project Log: Fireworks</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #1d1d1f; max-width: 760px; margin: 40px auto; padding: 0 16px; line-height: 1.5; }
+  h1 { margin-bottom: 4px; }
+  h2 { margin-top: 36px; border-bottom: 2px solid #ddd; padding-bottom: 4px; }
+  .meta { color: #555; margin: 0 0 8px; }
+  .meta td { padding: 2px 16px 2px 0; vertical-align: top; }
+  .mine { border: 2px solid #f0b429; background: #fff8e6; border-radius: 6px; padding: 10px 14px; margin: 8px 0 18px; }
+  .label { font-weight: 600; margin-top: 16px; }
+  .note { color: #777; font-style: italic; }
+  figure { margin: 16px 0 28px; }
+  figure img { width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+  figcaption { color: #555; font-size: 14px; margin-top: 6px; }
+  .chat .turn { margin: 0 0 14px; padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+  .chat .turn.user { background: #eef3ff; border-left: 4px solid #4a6cf7; white-space: pre-wrap; }
+  .chat .turn.claude { background: #f6f6f6; border-left: 4px solid #c96442; }
+  .chat .who { font-weight: 600; display: block; margin-bottom: 4px; white-space: normal; }
+  .chat .claude p, .chat .claude ul, .chat .claude ol { margin: 6px 0; }
+  .chat .claude h2, .chat .claude h3 { font-size: 15px; border: 0; margin: 12px 0 4px; padding: 0; }
+  .chat code { font-family: Consolas, monospace; font-size: 13px; background: #e8e8e8; padding: 0 3px; border-radius: 3px; }
+  .chat pre { background: #272822; color: #f8f8f2; padding: 8px 10px; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
+  .chat pre code { background: none; color: inherit; padding: 0; }
+  .chat table { border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+  .chat th, .chat td { border: 1px solid #ccc; padding: 3px 6px; text-align: left; vertical-align: top; }
+  .chat a { color: inherit; }
+  .summary li { margin-bottom: 6px; }
+  @media print { body { margin: 0 auto; } h2 { page-break-after: avoid; } figure { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<h1>Project Log: Fireworks</h1>
+<table class="meta">
+  <!-- WRITE YOUR NAME AND CLASS BETWEEN THE TAGS BELOW -->
+  <tr><td>Name:</td><td>Tanner Soelberg</td></tr>
+  <tr><td>Class:</td><td>CS 191</td></tr>
+  <tr><td>Date:</td><td>November 19, 2026</td></tr>
+  <tr><td>AI partner:</td><td>Claude (Claude Code, desktop app)</td></tr>
+  <tr><td>Files:</td><td>simple.html (main app), index.html (advanced bonus version)</td></tr>
+</table>
+
+
+<h2>1. My three lines</h2>
+<p class="note">Written by me, not by Claude.</p>
+
+<!-- ===================================================== -->
+<!--  REPLACE EACH "Write your answer here." WITH YOUR OWN  -->
+<!--  WORDS. Keep the <div class="mine"> and </div> tags.  -->
+<!-- ===================================================== -->
+
+<p class="label">What Claude built:</p>
+<div class="mine">After a planning phase, Claude wrote the initial advanced fireworks html page. It was poorly formatted for human analysis, so Claude then wrote a second, simpler version of the simulator that was formatted to be more legible.</div>
+
+<p class="label">Two things I learned:</p>
+<div class="mine">I have been working with Claude Code for half a year now, but was still impressed by the efficiency of the prototype and the visual display. I learned that using Claude Code via the Claude app works impressively well (I am used to using the terminal). I also learned how little I actually know when it comes to programming; it was humbling looking through the initial simulator code, because much of it was over my head.</div>
+
+<p class="label">The change I made myself:</p>
+<div class="mine">I changed the page's header text to a simpler message, and changed the colors of the sparks to be darker.</div>
+
+
+<h2>2. Claude's summary of how it responded</h2>
+<p class="note">Written by Claude.</p>
+<div class="summary">
+<ol>
+  <li><strong>"Plan, scope, then build" a fireworks site.</strong> I stated a short scope first: what was in (four burst styles, click to launch, auto show, Finale and Clear buttons) and what was out (sound, any build step, a second page). Then I built <code>index.html</code> as a single file with no dependencies. While testing it in the browser, I found the background slowly drifting to a muddy brown, confirmed it by reading pixel values, and fixed it before handing it over.</li>
+  <li><strong>Move the work to Downloads.</strong> I made a <code>fireworks-website</code> folder and moved the session there.</li>
+  <li><strong>"Spamming fireworks slows it down."</strong> My first fix (grouping sparks into batches) measured almost no improvement, and I said so rather than claiming success. I then benchmarked each part of the drawing and found the real cost: rounded line ends, and too many sparks. The final fix used flat line ends, plus a spark budget that adjusts to the device's speed and caps rockets. That brought a heavy frame from about 49 ms to about 9 ms. Later I discovered that my preview server had been showing the old folder during the spam test. I corrected that in the chat and fixed the server.</li>
+  <li><strong>A beginner-readable second version.</strong> I wrote <code>simple.html</code>: one burst style, plain names and loops, and comments on nearly every step, organized into labeled sections. I left <code>index.html</code> unchanged, as asked. I tested it by stepping its animation frames by hand.</li>
+  <li><strong>The assignment.</strong> I laid out which steps were mine and which were the student's. I recommended submitting <code>simple.html</code>, since it is the version that can be fully explained, and gave a section-by-section walkthrough, including the click-to-explosion chain. I also wrote a five-question quiz; <em>the quiz was not answered during this session</em>.</li>
+  <li><strong>"Point me where to" make a change.</strong> Following the assignment rule, I explained <em>why</em> the blue-background attempt failed (the canvas paints its own sky, line 183) and where to look, but did not write the change. I then listed other possible changes with line numbers, and reviewed the two changes the student made (lines 29 and 157) without editing them.</li>
+  <li><strong>Log template and screenshots.</strong> I made this log with clearly marked boxes for the student's three lines and did not fill them in. Background screenshots kept coming out with no fireworks, so I said so instead of using them. In the end I drove headless Edge directly to capture both pages at full size.</li>
+  <li><strong>"Make it even cooler, maybe a rollercoaster."</strong> I built a new file, <code>fireworks-park.html</code>, and left <code>index.html</code> unchanged, since this log describes it. It adds a roller coaster with a lift hill, loop and hills, driven by simple energy physics; clicking the train boosts it and fires cannons from each car. It also adds hold-to-charge bursts; heart, star, smiley and crossette shapes; words written in the sky; combos; wind; and sound generated in the browser. I tested it with scripted headless-Edge screenshots at desktop and phone sizes, which turned up seven bugs of my own that I fixed. The sound was not verified, because I can't hear it.</li>
+  <li><strong>Updating this log.</strong> When asked, I moved this summary ahead of the chat and refreshed the chat to include the latest messages.</li>
+</ol>
+<p><strong>Overall:</strong> I tried to check my own work with real measurements and in the browser rather than assuming. I also reported problems when I found them (the failed first performance fix, the wrong preview folder, the blank screenshots), and I kept to the assignment's rule that the student writes the change and the three lines.</p>
+</div>
+
+
+<h2>3. The chat</h2>
+<p class="note">Exported from the Claude app's transcript of this session. It includes every message I sent and Claude's text replies. Claude's tool calls (file edits, commands, browser actions) and their raw output are left out.</p>
+<div class="chat" id="chat"></div>
+
+<!-- The chat text lives in chat.js; marked.js turns Claude's Markdown into formatted text. -->
+<script src="chat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+  (function () {
+    var box = document.getElementById("chat");
+    (window.CHAT || []).forEach(function (turn) {
+      var div = document.createElement("div");
+      div.className = "turn " + turn.role;
+      var who = document.createElement("span");
+      who.className = "who";
+      who.textContent = turn.role === "user" ? "Me" : "Claude";
+      div.appendChild(who);
+      var body = document.createElement("div");
+      if (turn.role === "claude" && window.marked) {
+        body.innerHTML = marked.parse(turn.text);
+      } else {
+        body.textContent = turn.text;
+        if (turn.role === "claude") body.style.whiteSpace = "pre-wrap";
+      }
+      div.appendChild(body);
+      box.appendChild(div);
+    });
+  })();
+</script>
+
+
+<h2>4. Screenshots</h2>
+
+<figure>
+  <img src="screenshot-simple.png" alt="simple.html with several fireworks bursting on a black sky">
+  <figcaption><strong>My app: simple.html.</strong> Shows my changes: the hint text "Click the screen! :)" (line 29) and darker spark colors at 40% lightness (line 157).</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshot-advanced.png" alt="index.html with ring, peony, and willow bursts and the control bar">
+  <figcaption><strong>Bonus: index.html,</strong> the more advanced version, with four burst styles, Auto show, Finale, and Clear buttons.</figcaption>
+</figure>
+
+</body>
+</html>
